@@ -1,150 +1,184 @@
-# 🚀 Smart Task Management API
+# Smart Task Management API
 
-A **production-ready RESTful API** built with Node.js, Express.js, MongoDB Atlas, and JWT Authentication. Follows professional MVC architecture with comprehensive validation, security hardening, Swagger documentation, and full test coverage.
+> A production-ready RESTful API built with **Node.js**, **Express.js**, **MongoDB Atlas**, and **JWT Authentication**.
+> Follows professional MVC architecture with validation, security hardening, Swagger docs, and full test coverage.
 
 ---
 
-## 📁 Folder Structure
+## Table of Contents
+
+1. [Tech Stack](#tech-stack)
+2. [Project Structure](#project-structure)
+3. [Quick Start](#quick-start)
+4. [Environment Variables](#environment-variables)
+5. [API Endpoints](#api-endpoints)
+6. [Request & Response Examples](#request--response-examples)
+7. [Security Features](#security-features)
+8. [Bonus Features](#bonus-features)
+9. [Running Tests](#running-tests)
+10. [Deployment](#deployment)
+11. [Architecture Decisions](#architecture-decisions)
+12. [HTTP Status Codes](#http-status-codes)
+
+---
+
+## Tech Stack
+
+| Layer        | Technology                        |
+|--------------|-----------------------------------|
+| Runtime      | Node.js ≥ 18                      |
+| Framework    | Express.js                        |
+| Database     | MongoDB Atlas + Mongoose          |
+| Auth         | JWT (jsonwebtoken) + bcryptjs     |
+| Validation   | express-validator                 |
+| Security     | Helmet.js, CORS, Rate Limiting    |
+| Docs         | Swagger UI (OpenAPI 3.0)          |
+| Testing      | Jest + Supertest + MongoDB Memory |
+
+---
+
+## Project Structure
 
 ```
-Task 2/
+project/
 │
 ├── config/
-│   ├── db.js              # MongoDB connection with retry & shutdown handling
-│   └── swagger.js         # OpenAPI 3.0 specification config
+│   ├── db.js                  ← MongoDB connection
+│   └── swagger.js             ← OpenAPI 3.0 config
 │
 ├── controllers/
-│   ├── authController.js  # Auth HTTP handlers (thin, delegates to service)
-│   └── taskController.js  # Task HTTP handlers (thin, delegates to service)
+│   ├── authController.js      ← Auth request handlers
+│   └── taskController.js      ← Task request handlers
 │
 ├── middleware/
-│   ├── auth.js            # JWT protect + RBAC authorize middleware
-│   ├── errorHandler.js    # Global error handler + 404 notFound
-│   └── rateLimiter.js     # API & auth-specific rate limiters
+│   ├── auth.js                ← JWT verify + Role check
+│   ├── errorHandler.js        ← Global error handler
+│   └── rateLimiter.js         ← Rate limiting rules
 │
 ├── models/
-│   ├── User.js            # Mongoose User schema (bcrypt, JWT methods)
-│   └── Task.js            # Mongoose Task schema (soft delete, activity log)
+│   ├── User.js                ← User schema (bcrypt + JWT)
+│   └── Task.js                ← Task schema (soft delete + logs)
 │
 ├── routes/
-│   ├── authRoutes.js      # Auth route definitions with Swagger annotations
-│   └── taskRoutes.js      # Task route definitions with Swagger annotations
+│   ├── authRoutes.js          ← Auth endpoints
+│   └── taskRoutes.js          ← Task endpoints
 │
 ├── services/
-│   ├── authService.js     # Auth business logic (register, login, profile)
-│   └── taskService.js     # Task business logic (CRUD, search, pagination)
+│   ├── authService.js         ← Auth business logic
+│   └── taskService.js         ← Task business logic
 │
 ├── validators/
-│   ├── authValidators.js  # express-validator chains for auth routes
-│   └── taskValidators.js  # express-validator chains for task routes
+│   ├── authValidators.js      ← Auth input rules
+│   └── taskValidators.js      ← Task input rules
 │
 ├── utils/
-│   └── ApiResponse.js     # sendSuccess, createError, buildPaginationMeta helpers
+│   └── ApiResponse.js         ← Response helpers
 │
 ├── docs/
-│   └── postman_collection.json  # Ready-to-import Postman collection
+│   └── postman_collection.json ← Import into Postman
 │
 ├── tests/
-│   ├── auth.test.js       # Auth integration tests (supertest + in-memory DB)
-│   └── task.test.js       # Task integration tests (supertest + in-memory DB)
+│   ├── auth.test.js           ← Auth integration tests
+│   └── task.test.js           ← Task integration tests
 │
-├── app.js                 # Express app factory (middleware + routes)
-├── server.js              # HTTP server entry point (DB connect + listen)
-├── .env                   # Environment variables (see setup below)
-├── .gitignore
-└── README.md
+├── app.js                     ← Express app setup
+├── server.js                  ← Server entry point
+├── .env                       ← Environment variables
+└── .gitignore
 ```
 
 ---
 
-## ⚙️ Environment Variables
+## Quick Start
+
+### Step 1 — Install dependencies
+
+```bash
+npm install
+```
+
+### Step 2 — Set up environment variables
+
+```bash
+# Create your .env file and fill in the values (see next section)
+```
+
+### Step 3 — Start the server
+
+```bash
+# Development (auto-restarts on file changes)
+npm run dev
+
+# Production
+npm start
+```
+
+### Step 4 — Open in browser
+
+```
+http://localhost:5000/health      ← Health check
+http://localhost:5000/api-docs    ← Swagger UI (interactive docs)
+```
+
+---
+
+## Environment Variables
 
 Create a `.env` file in the project root:
 
 ```env
 PORT=5000
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/smart-task-manager
-JWT_SECRET=your_extremely_secure_random_secret_key_here
+JWT_SECRET=your_strong_secret_key_here
 JWT_EXPIRES_IN=7d
 NODE_ENV=development
 ```
 
-> ⚠️ **Never commit `.env` to version control.**
+> **Important:** Never commit `.env` to GitHub. It is already listed in `.gitignore`.
 
 ---
 
-## 🛠️ Installation & Setup
+## API Endpoints
 
-### 1. Prerequisites
-- Node.js ≥ 18.0.0
-- MongoDB Atlas account (or local MongoDB)
-- npm or yarn
+### Authentication
 
-### 2. Install dependencies
-```bash
-npm install
-```
+| Method | Endpoint             | Access  | What it does            |
+|--------|----------------------|---------|-------------------------|
+| POST   | /api/auth/register   | Public  | Create a new account    |
+| POST   | /api/auth/login      | Public  | Login and get JWT token |
+| GET    | /api/auth/profile    | Private | Get your profile        |
 
-### 3. Configure environment
-```bash
-# Copy and edit the env file
-cp .env.example .env
-# Edit .env with your MongoDB URI and JWT secret
-```
+### Tasks
 
-### 4. Start development server
-```bash
-npm run dev        # Uses nodemon (auto-restart on changes)
-```
+| Method | Endpoint           | Access  | What it does                  |
+|--------|--------------------|---------|-------------------------------|
+| GET    | /api/tasks         | Private | List all tasks (with filters) |
+| POST   | /api/tasks         | Private | Create a new task             |
+| GET    | /api/tasks/:id     | Private | Get one task by ID            |
+| PUT    | /api/tasks/:id     | Private | Update a task                 |
+| DELETE | /api/tasks/:id     | Private | Soft-delete a task            |
 
-### 5. Start production server
-```bash
-npm start
-```
+### Utility
 
-### 6. Run tests
-```bash
-npm test           # Runs Jest with in-memory MongoDB
-```
+| Method | Endpoint   | Access | What it does          |
+|--------|------------|--------|-----------------------|
+| GET    | /health    | Public | Server health check   |
+| GET    | /api-docs  | Public | Swagger documentation |
+
+> **Private** routes require: `Authorization: Bearer <your_token>`
 
 ---
 
-## 📡 API Endpoints
+## Request & Response Examples
 
-### 🔐 Authentication
+### Register a New User
 
-| Method | Endpoint               | Access  | Description              |
-|--------|------------------------|---------|--------------------------|
-| POST   | `/api/auth/register`   | Public  | Create new user account  |
-| POST   | `/api/auth/login`      | Public  | Login and get JWT token  |
-| GET    | `/api/auth/profile`    | Private | Get current user profile |
-
-### ✅ Tasks
-
-| Method | Endpoint               | Access  | Description                   |
-|--------|------------------------|---------|-------------------------------|
-| GET    | `/api/tasks`           | Private | List tasks (paginated)        |
-| POST   | `/api/tasks`           | Private | Create a new task             |
-| GET    | `/api/tasks/:id`       | Private | Get a single task             |
-| PUT    | `/api/tasks/:id`       | Private | Update a task                 |
-| DELETE | `/api/tasks/:id`       | Private | Soft-delete a task            |
-
-### 🔧 Utility
-
-| Method | Endpoint    | Access | Description       |
-|--------|-------------|--------|-------------------|
-| GET    | `/health`   | Public | Health check      |
-| GET    | `/api-docs` | Public | Swagger UI docs   |
-
----
-
-## 📝 Request / Response Examples
-
-### Register
+**Request:**
 ```http
 POST /api/auth/register
 Content-Type: application/json
-
+```
+```json
 {
   "name": "John Doe",
   "email": "john@example.com",
@@ -152,24 +186,62 @@ Content-Type: application/json
 }
 ```
 
-**Response 201:**
+**Response (201 Created):**
 ```json
 {
   "success": true,
   "message": "Account created successfully.",
   "data": {
-    "user": { "_id": "...", "name": "John Doe", "email": "john@example.com", "role": "user" },
-    "token": "eyJhbGciOiJIUzI1NiJ9..."
+    "token": "eyJhbGciOiJIUzI1NiJ9...",
+    "user": {
+      "_id": "664abc...",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "role": "user"
+    }
   }
 }
 ```
 
-### Create Task
+---
+
+### Login
+
+**Request:**
+```http
+POST /api/auth/login
+Content-Type: application/json
+```
+```json
+{
+  "email": "john@example.com",
+  "password": "Secret123"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "success": true,
+  "message": "Login successful.",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9...",
+    "user": { ... }
+  }
+}
+```
+
+---
+
+### Create a Task
+
+**Request:**
 ```http
 POST /api/tasks
 Authorization: Bearer <token>
 Content-Type: application/json
-
+```
+```json
 {
   "title": "Build REST API",
   "description": "Production-ready Express API",
@@ -180,13 +252,13 @@ Content-Type: application/json
 }
 ```
 
-**Response 201:**
+**Response (201 Created):**
 ```json
 {
   "success": true,
   "message": "Task created successfully.",
   "data": {
-    "_id": "...",
+    "_id": "664xyz...",
     "title": "Build REST API",
     "priority": "high",
     "status": "in_progress",
@@ -196,134 +268,143 @@ Content-Type: application/json
 }
 ```
 
+---
+
 ### Get Tasks with Filters
+
 ```http
 GET /api/tasks?page=1&limit=10&priority=high&status=in_progress&sortBy=dueDate&order=asc&search=API
 Authorization: Bearer <token>
 ```
 
----
+**Available query parameters:**
 
-## 🔒 Security Features
-
-| Feature          | Implementation                              |
-|------------------|---------------------------------------------|
-| Password Hashing | bcryptjs with salt rounds = 12              |
-| JWT Auth         | jsonwebtoken, 7-day expiry                  |
-| Rate Limiting    | Auth: 10 req/15min, API: 100 req/15min      |
-| Security Headers | Helmet.js (CSP, HSTS, X-Frame-Options etc.) |
-| CORS             | Restricted origins in production            |
-| Input Validation | express-validator on all inputs             |
-| Payload Limit    | 10kb max request body                       |
-| Soft Delete      | Tasks never hard-deleted, `isDeleted=true`  |
+| Parameter | Type    | Example       | Description                          |
+|-----------|---------|---------------|--------------------------------------|
+| page      | number  | 1             | Page number                          |
+| limit     | number  | 10            | Tasks per page (max 100)             |
+| status    | string  | in_progress   | todo / in_progress / review / done   |
+| priority  | string  | high          | low / medium / high / urgent         |
+| search    | string  | API           | Search in title and description      |
+| sortBy    | string  | dueDate       | Field to sort by                     |
+| order     | string  | asc           | asc or desc                          |
 
 ---
 
-## 🎯 Bonus Features
+## Security Features
 
-- ✅ **Pagination** — `page` + `limit` query params with metadata
-- ✅ **Filtering** — by `status`, `priority`, `dueDate`
-- ✅ **Full-text Search** — MongoDB text index on title + description
-- ✅ **Sorting** — by any field, `asc` or `desc`
-- ✅ **Soft Delete** — `isDeleted` flag, `deletedAt` timestamp
-- ✅ **Activity Logs** — every create/update/delete tracked in embedded array
-- ✅ **Role-based Access** — `user` and `admin` roles
-- ✅ **Virtual Field** — `isOverdue` computed at query time
-- ✅ **Swagger UI** — full interactive API docs at `/api-docs`
+| Feature          | How it works                                    |
+|------------------|-------------------------------------------------|
+| Password Hashing | bcryptjs — 12 salt rounds                       |
+| JWT Auth         | 7-day token expiry, verified on every request   |
+| Rate Limiting    | Auth routes: 10 req/15min, API: 100 req/15min   |
+| Security Headers | Helmet.js — CSP, HSTS, X-Frame-Options          |
+| CORS             | Configurable; restricted in production          |
+| Input Validation | express-validator — sanitize + type-check       |
+| Payload Size     | Max 10kb to prevent DoS attacks                 |
+| Soft Delete      | Tasks set `isDeleted=true`, never erased        |
 
 ---
 
-## 🧪 Testing
+## Bonus Features
 
-Tests use **Jest** + **Supertest** + **mongodb-memory-server** (no external DB needed).
+- **Pagination** — page + limit with total / totalPages / hasNextPage in response
+- **Filtering** — filter tasks by status, priority, or dueDate
+- **Full-text Search** — MongoDB text index on title and description
+- **Sorting** — sort by any field in ascending or descending order
+- **Soft Delete** — recoverable deletes with deletedAt timestamp
+- **Activity Logs** — every create / update / delete recorded inside the task document
+- **Role-based Access** — user role and admin role with different permissions
+- **isOverdue Virtual** — automatically computed field on every task response
+- **Swagger UI** — test all endpoints live at /api-docs
+
+---
+
+## Running Tests
+
+Tests use **Jest + Supertest + mongodb-memory-server**.
+No MongoDB connection needed — runs fully in-memory.
 
 ```bash
 npm test
 ```
 
-Coverage includes:
-- Register / login / profile endpoints
+**What is tested:**
+
+- Register, login, profile endpoints
 - All task CRUD operations
-- Validation error cases
-- Auth protection (missing/invalid tokens)
+- Validation error responses
+- Auth protection (missing token, expired token, invalid token)
 - Pagination and filtering
-- Soft delete verification
+- Soft delete — task disappears from normal queries after deletion
 
 ---
 
-## 🚀 Deployment Guide
+## Deployment
 
 ### Deploy to Render
 
 1. Push your code to GitHub
-2. Go to [render.com](https://render.com) → **New Web Service**
+2. Go to [render.com](https://render.com) → New Web Service
 3. Connect your GitHub repository
-4. Set **Build Command**: `npm install`
-5. Set **Start Command**: `npm start`
-6. Add environment variables:
-   - `MONGO_URI` → your MongoDB Atlas URI
-   - `JWT_SECRET` → a strong random secret
-   - `NODE_ENV` → `production`
-7. Click **Deploy**
+4. Set the following:
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+5. Add environment variables:
+   - `MONGO_URI`
+   - `JWT_SECRET`
+   - `NODE_ENV` = production
+6. Click Deploy
+
+---
 
 ### Deploy to Railway
 
 1. Push code to GitHub
-2. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub**
+2. Go to [railway.app](https://railway.app) → New Project → Deploy from GitHub
 3. Select your repository
-4. Add environment variables in the **Variables** tab
-5. Railway auto-detects `npm start` — click **Deploy**
+4. Go to the **Variables** tab and add your env vars
+5. Railway detects `npm start` automatically and deploys
 
-### MongoDB Atlas Setup
+---
 
-1. Create free account at [mongodb.com/atlas](https://mongodb.com/atlas)
-2. Create a new cluster (free M0 tier works)
-3. Create a database user (username + password)
-4. Whitelist your IP (or `0.0.0.0/0` for any IP in production)
+### MongoDB Atlas Setup (Free)
+
+1. Sign up at [mongodb.com/atlas](https://mongodb.com/atlas)
+2. Create a free **M0 cluster**
+3. Add a **database user** (save the username and password)
+4. Go to **Network Access** → Add IP `0.0.0.0/0` (allow all)
 5. Click **Connect** → **Drivers** → copy the connection string
-6. Replace `<password>` in the URI with your DB password
-7. Paste into `MONGO_URI` in your `.env`
+6. Replace `<password>` with your DB user password
+7. Paste the full URI into `MONGO_URI` in your `.env`
 
 ---
 
-## 📚 API Documentation
+## Architecture Decisions
 
-Interactive Swagger UI available at:
-```
-http://localhost:5000/api-docs
-```
-
-Features:
-- Try all endpoints directly in the browser
-- Authorize with your JWT token (click the 🔒 icon)
-- View all request/response schemas
-- Token persists between page refreshes
+| Decision           | Why                                                         |
+|--------------------|-------------------------------------------------------------|
+| Service Layer      | Controllers stay thin; business logic is reusable & testable |
+| Soft Delete        | Data is never lost; supports recovery and audit             |
+| Activity Log       | Embedded in task document — fast reads, no extra joins      |
+| Pre-save Hooks     | Password hashing and query filtering handled automatically  |
+| createError()      | One consistent error shape across all services             |
 
 ---
 
-## 🏗️ Architecture Decisions
+## HTTP Status Codes
 
-| Decision          | Rationale                                        |
-|-------------------|--------------------------------------------------|
-| Service Layer     | Keeps controllers thin; logic is reusable & testable |
-| Soft Delete       | Preserves data integrity and enables recovery    |
-| Activity Log      | Embedded for performance; no extra collection    |
-| Mongoose Middleware | Pre-save hooks for hashing & query filtering    |
-| Error Util        | `createError()` unifies error shape across services |
+| Code | Meaning               | When it is returned                    |
+|------|-----------------------|----------------------------------------|
+| 200  | OK                    | Successful GET or PUT                  |
+| 201  | Created               | Successful POST                        |
+| 400  | Bad Request           | Validation error or duplicate email    |
+| 401  | Unauthorized          | Missing, invalid, or expired token     |
+| 403  | Forbidden             | User role not allowed for this action  |
+| 404  | Not Found             | Resource does not exist                |
+| 429  | Too Many Requests     | Rate limit exceeded                    |
+| 500  | Internal Server Error | Unexpected server-side failure         |
 
 ---
 
-## 📊 HTTP Status Code Reference
-
-| Code | Meaning               | When Used                        |
-|------|-----------------------|----------------------------------|
-| 200  | OK                    | Successful GET, PUT              |
-| 201  | Created               | Successful POST                  |
-| 400  | Bad Request           | Validation errors, duplicates    |
-| 401  | Unauthorized          | Missing/invalid/expired token    |
-| 403  | Forbidden             | Insufficient role                |
-| 404  | Not Found             | Resource doesn't exist           |
-| 429  | Too Many Requests     | Rate limit exceeded              |
-| 500  | Internal Server Error | Unhandled server-side errors     |
-#   d e c o d e _ l a b s _ t a s k 2  
- 
+> Built with Node.js · Express.js · MongoDB · JWT · Swagger
